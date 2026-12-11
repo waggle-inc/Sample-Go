@@ -1,0 +1,31 @@
+apiVersion: automation.cloudbees.io/v1alpha1
+kind: workflow
+name: ci-workflow
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  ci-job:
+    steps:
+      - name: checkout
+        uses: https://github.com/cloudbees-io/checkout@v2
+      - name: Build Go app
+        uses: docker://golang:1.22
+        run: |
+          go build -v ./...
+      - name: Run tests and generate report
+        uses: docker://golang:1.22-alpine
+        shell: sh
+        run: |
+          export PATH="${PATH}:${GOPATH}/bin"
+          go install github.com/jstemmer/go-junit-report@latest
+          mkdir -p ${{ cloudbees.workspace }}/test-reports
+          go test -v 2>&1 ./... | go-junit-report > ${{ cloudbees.workspace }}/test-reports/report.xml
+      - name: Publish test results
+        uses: cloudbees-io/publish-test-results@v2
+        with:
+          results-path: ${{ cloudbees.workspace }}/test-reports
+          test-type: go
