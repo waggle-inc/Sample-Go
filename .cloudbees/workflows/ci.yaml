@@ -16,7 +16,7 @@ jobs:
         uses: docker://golang:1.22
         run: |
           go build -v ./...
-      - name: Run tests and generate report
+      - name: Run tests and generate reports
         uses: docker://golang:1.22-alpine
         shell: sh
         run: |
